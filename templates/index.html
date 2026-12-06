@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feed + Notificações — ED em C</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --ink: #1b2333; --mut: #647089; --line: #e1e6f0;
+    --azul: #2563eb; --azul-claro: #e8efff; --verde: #0f9d6b; --vermelho: #d6393f; --ambar: #b7791f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 22px 28px 8px; max-width: 1180px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; color: var(--mut); }
+  main { max-width: 1180px; margin: 0 auto; padding: 14px 28px 40px;
+         display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  h2 { margin: 0 0 4px; font-size: 16px; }
+  .sub { color: var(--mut); font-size: 13px; margin: 0 0 14px; }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .barra { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink);
+           padding: 7px 12px; border-radius: 9px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--azul); color: var(--azul); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primario { background: var(--azul); border-color: var(--azul); color: #fff; }
+  button.primario:hover:not(:disabled) { background: #1d4fd0; color: #fff; }
+  button.perigo { color: var(--vermelho); }
+  input { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; min-width: 0; }
+  input:focus { outline: 2px solid var(--azul-claro); border-color: var(--azul); }
+  .posicao { margin-left: auto; color: var(--mut); font-size: 13px; }
+
+  .lista { display: flex; flex-direction: column; gap: 10px; max-height: 470px; overflow: auto; padding: 2px; }
+  .post { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+  .post.atual { border: 2px solid var(--azul); background: var(--azul-claro); }
+  .post-topo { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--mut); }
+  .post-topo b { color: var(--ink); }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--line); color: var(--mut); }
+  .tag.cursor { background: var(--azul); color: #fff; }
+  .post p { margin: 6px 0 8px; }
+  .ptr { font-size: 12px; color: var(--mut); display: flex; gap: 16px; }
+  .ptr span em { font-style: normal; color: var(--azul); }
+  .null { color: var(--vermelho) !important; }
+
+  form.linha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  form.linha input[name=texto] { flex: 1 1 200px; }
+
+  .pilha { display: flex; flex-direction: column; gap: 6px; min-height: 60px; }
+  .notif { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 14px; background: #fff; }
+  .notif.topo { border: 2px solid var(--verde); background: #e9f8f2; }
+  .notif small { display: block; color: var(--mut); font-size: 12px; }
+  .vazio { color: var(--mut); font-style: italic; padding: 8px 2px; }
+
+  .msg { min-height: 22px; margin-bottom: 8px; font-size: 14px; color: var(--ambar); }
+  .log { background: #0f172a; color: #cbd5e1; border-radius: 12px; padding: 12px 14px; max-height: 190px;
+         overflow: auto; font-size: 13px; }
+  .log div { padding: 1px 0; } .log b { color: #7dd3a8; font-weight: 600; }
+  .largo { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Feed de Rede Social + Central de Notificações</h1>
+  <p>Lista duplamente encadeada (feed) e pilha (notificações), implementadas em C e chamadas por Python via <span class="mono">ctypes</span>.</p>
+</header>
+
+<main>
+  <section id="sec-feed">
+    <h2>Feed — lista duplamente encadeada</h2>
+    <p class="sub">O post mais novo fica no início. O cursor (<span class="mono">atual</span>) mostra onde o usuário está. Cada post conhece o vizinho de cima (<span class="mono">ant</span>) e o de baixo (<span class="mono">prox</span>).</p>
+    <div class="barra">
+      <button id="b-subir">⬆ Subir (mais novos)</button>
+      <button id="b-descer">⬇ Descer (mais antigos)</button>
+      <button id="b-topo">⏫ Ir ao topo</button>
+      <button id="b-remover" class="perigo">🗑 Remover atual</button>
+      <span class="posicao" id="posicao"></span>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="lista" id="feed"></div>
+    <form class="linha" id="f-publicar" autocomplete="off">
+      <input name="autor" placeholder="Autor" maxlength="30" style="width:130px">
+      <input name="texto" placeholder="Escreva um post (até 140 caracteres)" maxlength="140">
+      <button class="primario" type="submit">Publicar no topo</button>
+    </form>
+  </section>
+
+  <section id="sec-notif">
+    <h2>Notificações — pilha (LIFO)</h2>
+    <p class="sub">A interação mais recente é empilhada por último e aparece primeiro, no <span class="mono">topo</span>.</p>
+    <form class="linha" id="f-interagir" autocomplete="off" style="margin:0 0 14px">
+      <input name="nome" placeholder="Quem interagiu?" maxlength="30" style="width:150px">
+      <button type="button" data-tipo="0">❤ Curtir</button>
+      <button type="button" data-tipo="1">💬 Comentar</button>
+      <button type="button" data-tipo="2">➕ Seguir</button>
+    </form>
+    <div class="barra">
+      <button id="b-ler" class="primario">✔ Ler a mais recente (pop)</button>
+      <span class="posicao" id="qtd-notif"></span>
+    </div>
+    <div class="pilha" id="pilha"></div>
+  </section>
+
+  <section class="largo">
+    <h2>Chamadas feitas na biblioteca em C</h2>
+    <p class="sub">Cada clique chama uma função do <span class="mono">feed.c</span> ou <span class="mono">notificacoes.c</span>. O estado fica na memória do C; o Python só lê as structs.</p>
+    <div class="log mono" id="log"><div>(aguardando ações…)</div></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const TIPOS = ["curtida", "comentário", "novo seguidor"];
+
+function el(tag, cls, texto) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (texto !== undefined) e.textContent = texto;   // textContent evita injeção de HTML
+  return e;
+}
+
+async function chamar(rota, corpo) {
+  const r = await fetch(rota, {
+    method: rota === "/api/estado" ? "GET" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  render(await r.json());
+}
+
+function ponteiro(rotulo, id) {
+  const s = el("span");
+  s.append(rotulo + " → ");
+  s.append(id === null ? el("em", "null", "NULL") : el("em", "", "#" + id));
+  return s;
+}
+
+function render(e) {
+  // Feed
+  const feed = $("feed");
+  feed.replaceChildren();
+  if (!e.posts.length) feed.append(el("div", "vazio", "(feed vazio — publique algo!)"));
+  e.posts.forEach((p, i) => {
+    const card = el("div", "post" + (p.atual ? " atual" : ""));
+    const topo = el("div", "post-topo");
+    topo.append(el("b", "", "@" + p.autor), el("span", "", "#" + p.id));
+    if (i === 0) topo.append(el("span", "tag", "inicio"));
+    if (i === e.posts.length - 1) topo.append(el("span", "tag", "fim"));
+    if (p.atual) topo.append(el("span", "tag cursor", "cursor (atual)"));
+    const ptrs = el("div", "ptr mono");
+    ptrs.append(ponteiro("ant", p.ant), ponteiro("prox", p.prox));
+    card.append(topo, el("p", "", p.texto), ptrs);
+    feed.append(card);
+    if (p.atual) setTimeout(() => card.scrollIntoView({ block: "nearest", behavior: "smooth" }), 0);
+  });
+  $("posicao").textContent = e.tamanho ? `Post ${e.posicao} de ${e.tamanho}` : "";
+  const a = e.posts.find((p) => p.atual);
+  $("b-subir").disabled = !a || a.ant === null;
+  $("b-descer").disabled = !a || a.prox === null;
+  $("b-topo").disabled = !e.posts.length;
+  $("b-remover").disabled = !a;
+
+  // Pilha
+  const pilha = $("pilha");
+  pilha.replaceChildren();
+  if (!e.notificacoes.length) pilha.append(el("div", "vazio", "(nenhuma notificação)"));
+  e.notificacoes.forEach((n, i) => {
+    const c = el("div", "notif" + (i === 0 ? " topo" : ""));
+    c.append(el("span", "", n.texto));
+    c.append(el("small", "mono", (i === 0 ? "TOPO · " : "") + "#" + n.id + " · " + TIPOS[n.tipo]));
+    pilha.append(c);
+  });
+  $("qtd-notif").textContent = e.notificacoes.length + " notificação(ões)";
+  $("b-ler").disabled = !e.notificacoes.length;
+
+  // Mensagem e log
+  $("msg").textContent = e.msg || "";
+  if (e.chamada) {
+    const log = $("log");
+    if (log.firstChild && log.firstChild.textContent.startsWith("(aguardando")) log.replaceChildren();
+    const linha = el("div");
+    linha.append(el("b", "", "$ "), document.createTextNode(e.chamada));
+    log.prepend(linha);
+  }
+}
+
+$("b-subir").onclick = () => chamar("/api/subir");
+$("b-descer").onclick = () => chamar("/api/descer");
+$("b-topo").onclick = () => chamar("/api/topo");
+$("b-remover").onclick = () => chamar("/api/remover");
+$("b-ler").onclick = () => chamar("/api/ler");
+
+$("f-publicar").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const f = ev.target;
+  await chamar("/api/publicar", { autor: f.autor.value, texto: f.texto.value });
+  if (!$("msg").textContent.startsWith("Autor")) f.texto.value = "";
+};
+
+document.querySelectorAll("#f-interagir button").forEach((b) => {
+  b.onclick = () => chamar("/api/interagir", {
+    tipo: Number(b.dataset.tipo),
+    nome: $("f-interagir").nome.value,
+  });
+});
+
+chamar("/api/estado");
+</script>
+</body>
+</html>
