@@ -1,4 +1,7 @@
 feed_social
 feed_social.exe
 libfeed.so
+libfeed.dll
 *.o
+__pycache__/
+.venv/
