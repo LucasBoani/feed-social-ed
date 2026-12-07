@@ -6,110 +6,181 @@
 <title>Feed + Notificações — ED em C</title>
 <style>
   :root {
-    --bg: #f4f6fb; --card: #ffffff; --ink: #1b2333; --mut: #647089; --line: #e1e6f0;
-    --azul: #2563eb; --azul-claro: #e8efff; --verde: #0f9d6b; --vermelho: #d6393f; --ambar: #b7791f;
+    --bg: #eef2fb; --card: #ffffff; --ink: #172033; --mut: #66738f; --line: #e3e8f3;
+    --azul: #3b5bdb; --azul2: #7048e8; --azul-claro: #edf1ff; --verde: #0f9d6b; --verde-claro: #e6f7f0;
+    --vermelho: #d6393f; --ambar: #b7791f;
+    --sombra: 0 1px 2px rgba(23,32,51,.05), 0 8px 24px rgba(23,32,51,.06);
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
          font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { padding: 22px 28px 8px; max-width: 1180px; margin: 0 auto; }
-  h1 { margin: 0; font-size: 22px; }
-  header p { margin: 4px 0 0; color: var(--mut); }
-  main { max-width: 1180px; margin: 0 auto; padding: 14px 28px 40px;
-         display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
-  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
-  h2 { margin: 0 0 4px; font-size: 16px; }
-  .sub { color: var(--mut); font-size: 13px; margin: 0 0 14px; }
   .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
-  .barra { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
-  button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink);
-           padding: 7px 12px; border-radius: 9px; cursor: pointer; }
-  button:hover:not(:disabled) { border-color: var(--azul); color: var(--azul); }
-  button:disabled { opacity: .45; cursor: not-allowed; }
-  button.primario { background: var(--azul); border-color: var(--azul); color: #fff; }
-  button.primario:hover:not(:disabled) { background: #1d4fd0; color: #fff; }
+
+  /* Cabeçalho */
+  header { background: linear-gradient(120deg, var(--azul), var(--azul2)); color: #fff; padding: 18px 0 64px; }
+  .topo-in { max-width: 1240px; margin: 0 auto; padding: 0 28px; display: flex; gap: 16px; align-items: flex-start; }
+  .topo-txt { flex: 1; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -.3px; }
+  header p { margin: 4px 0 0; color: rgba(255,255,255,.85); font-size: 14px; }
+  header .mono { background: rgba(255,255,255,.18); padding: 1px 6px; border-radius: 6px; }
+  .zoom { display: flex; gap: 6px; }
+  .zoom button { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.3); color: #fff; padding: 5px 10px; }
+  .zoom button:hover:not(:disabled) { background: rgba(255,255,255,.28); color: #fff; box-shadow: none; border-color: #fff; }
+
+  main { max-width: 1240px; margin: -44px auto 0; padding: 0 28px 40px;
+         display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section, details.painel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: var(--sombra); }
+  h2 { margin: 0 0 2px; font-size: 17px; letter-spacing: -.2px; }
+  .sub { color: var(--mut); font-size: 13px; margin: 0 0 14px; }
+  .sub .mono { background: var(--azul-claro); color: var(--azul); padding: 0 5px; border-radius: 5px; }
+
+  /* Botões e campos */
+  button { font: inherit; font-weight: 500; border: 1px solid var(--line); background: #fff; color: var(--ink);
+           padding: 8px 13px; border-radius: 10px; cursor: pointer; transition: all .15s; white-space: nowrap; }
+  button:hover:not(:disabled) { border-color: var(--azul); color: var(--azul); transform: translateY(-1px);
+           box-shadow: 0 4px 10px rgba(59,91,219,.15); }
+  button:active:not(:disabled) { transform: translateY(0); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.primario { background: linear-gradient(120deg, var(--azul), var(--azul2)); border-color: transparent; color: #fff; }
+  button.primario:hover:not(:disabled) { color: #fff; box-shadow: 0 6px 14px rgba(112,72,232,.3); }
   button.perigo { color: var(--vermelho); }
-  input { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; min-width: 0; }
-  input:focus { outline: 2px solid var(--azul-claro); border-color: var(--azul); }
-  .posicao { margin-left: auto; color: var(--mut); font-size: 13px; }
+  button.perigo:hover:not(:disabled) { border-color: var(--vermelho); color: var(--vermelho); box-shadow: 0 4px 10px rgba(214,57,63,.15); }
+  kbd { font: 11px ui-monospace, Consolas, monospace; background: #f1f4fb; border: 1px solid var(--line);
+        border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; margin-left: 4px; color: var(--mut); }
+  input { font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; background: #fafbff; }
+  input:focus { outline: 3px solid var(--azul-claro); border-color: var(--azul); background: #fff; }
+  .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .pill { margin-left: auto; color: var(--azul); background: var(--azul-claro); font-size: 13px; font-weight: 600;
+          padding: 3px 10px; border-radius: 99px; }
+  .pill:empty { display: none; }
+  .rotulo { font-size: 12px; font-weight: 600; color: var(--mut); text-transform: uppercase; letter-spacing: .6px; margin: 14px 0 6px; }
 
-  .lista { display: flex; flex-direction: column; gap: 10px; max-height: 470px; overflow: auto; padding: 2px; }
-  .post { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
-  .post.atual { border: 2px solid var(--azul); background: var(--azul-claro); }
-  .post-topo { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--mut); }
-  .post-topo b { color: var(--ink); }
-  .tag { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--line); color: var(--mut); }
+  /* Diagrama da lista */
+  .diagrama { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding: 10px 6px 12px;
+              background: #f7f9fe; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; }
+  .no { flex: none; min-width: 46px; text-align: center; padding: 5px 9px; border-radius: 9px; background: #fff;
+        border: 1px solid var(--line); font-weight: 600; transition: all .2s; }
+  .no.atual { background: var(--azul); color: #fff; border-color: var(--azul); transform: scale(1.12); box-shadow: 0 4px 10px rgba(59,91,219,.35); }
+  .no.nulo { background: transparent; border: 1px dashed #e5a3a6; color: var(--vermelho); font-weight: 500; }
+  .seta { flex: none; color: var(--mut); }
+  .legenda { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--mut); }
+
+  /* Feed */
+  .lista { display: flex; flex-direction: column; gap: 10px; max-height: 46vh; min-height: 140px; overflow: auto; padding: 4px; }
+  .post { display: grid; grid-template-columns: 40px 1fr; gap: 0 12px; border: 1px solid var(--line); border-radius: 14px;
+          padding: 12px 14px; background: #fff; transition: all .2s; animation: entra .25s ease-out; }
+  .post.atual { border: 2px solid var(--azul); background: var(--azul-claro); box-shadow: 0 6px 18px rgba(59,91,219,.18); padding: 11px 13px; }
+  .avatar { grid-row: 1 / span 3; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+            color: #fff; font-weight: 700; font-size: 16px; background: linear-gradient(135deg, var(--azul), var(--azul2)); }
+  .post-topo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--mut); }
+  .post-topo b { color: var(--ink); font-size: 14px; }
+  .tag { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--line); color: var(--mut); }
   .tag.cursor { background: var(--azul); color: #fff; }
-  .post p { margin: 6px 0 8px; }
-  .ptr { font-size: 12px; color: var(--mut); display: flex; gap: 16px; }
-  .ptr span em { font-style: normal; color: var(--azul); }
+  .post p { margin: 3px 0 7px; }
+  .ptr { font-size: 12px; color: var(--mut); display: flex; gap: 8px; }
+  .ptr span { background: #f3f5fb; border-radius: 7px; padding: 2px 8px; }
+  .post.atual .ptr span { background: #fff; }
+  .ptr span em { font-style: normal; color: var(--azul); font-weight: 600; }
   .null { color: var(--vermelho) !important; }
-
-  form.linha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  form.linha { display: flex; flex-wrap: wrap; gap: 8px; }
   form.linha input[name=texto] { flex: 1 1 200px; }
+  .publicar { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
 
-  .pilha { display: flex; flex-direction: column; gap: 6px; min-height: 60px; }
-  .notif { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 14px; background: #fff; }
-  .notif.topo { border: 2px solid var(--verde); background: #e9f8f2; }
-  .notif small { display: block; color: var(--mut); font-size: 12px; }
-  .vazio { color: var(--mut); font-style: italic; padding: 8px 2px; }
+  /* Pilha */
+  .pilha { display: flex; flex-direction: column; gap: 8px; min-height: 60px; max-height: 52vh; overflow: auto; padding: 2px; }
+  .notif { border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; font-size: 14px; background: #fff;
+           border-left: 5px solid #c9d1e3; }
+  .notif.topo { border: 2px solid var(--verde); border-left: 6px solid var(--verde); background: var(--verde-claro);
+                box-shadow: 0 6px 16px rgba(15,157,107,.15); font-weight: 500; animation: entra .3s ease-out; }
+  .notif small { display: block; color: var(--mut); font-size: 12px; font-weight: 400; }
+  .vazio { color: var(--mut); font-style: italic; padding: 10px 2px; }
+  @keyframes entra { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 
-  .msg { min-height: 22px; margin-bottom: 8px; font-size: 14px; color: var(--ambar); }
-  .log { background: #0f172a; color: #cbd5e1; border-radius: 12px; padding: 12px 14px; max-height: 190px;
+  /* Aviso (toast) */
+  #toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); background: #172033; color: #fff;
+           padding: 9px 18px; border-radius: 99px; font-size: 14px; opacity: 0; pointer-events: none; transition: all .25s; z-index: 10; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Log */
+  details.painel { grid-column: 1 / -1; padding: 14px 20px; }
+  details.painel summary { cursor: pointer; font-weight: 600; font-size: 16px; }
+  details.painel .sub { margin-top: 8px; }
+  .log { background: #0d1424; color: #cbd5e1; border-radius: 14px; padding: 12px 16px; max-height: 200px;
          overflow: auto; font-size: 13px; }
-  .log div { padding: 1px 0; } .log b { color: #7dd3a8; font-weight: 600; }
-  .largo { grid-column: 1 / -1; }
+  .log div { padding: 2px 0; } .log b { color: #7dd3a8; font-weight: 600; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Feed de Rede Social + Central de Notificações</h1>
-  <p>Lista duplamente encadeada (feed) e pilha (notificações), implementadas em C e chamadas por Python via <span class="mono">ctypes</span>.</p>
+  <div class="topo-in">
+    <div class="topo-txt">
+      <h1>Feed de Rede Social + Central de Notificações</h1>
+      <p>Lista duplamente encadeada (feed) e pilha (notificações) em C, chamadas por Python via <span class="mono">ctypes</span>.</p>
+    </div>
+    <div class="zoom" title="Tamanho da letra">
+      <button id="z-menos" type="button">A−</button>
+      <button id="z-mais" type="button">A+</button>
+    </div>
+  </div>
 </header>
 
 <main>
   <section id="sec-feed">
     <h2>Feed — lista duplamente encadeada</h2>
-    <p class="sub">O post mais novo fica no início. O cursor (<span class="mono">atual</span>) mostra onde o usuário está. Cada post conhece o vizinho de cima (<span class="mono">ant</span>) e o de baixo (<span class="mono">prox</span>).</p>
+    <p class="sub">Post mais novo no início. O cursor (<span class="mono">atual</span>) mostra onde o usuário está; cada post conhece o de cima (<span class="mono">ant</span>) e o de baixo (<span class="mono">prox</span>).</p>
+
+    <div class="diagrama mono" id="diagrama"></div>
+    <div class="legenda"><span>■ azul = cursor</span><span>⇄ = ant / prox</span><span>NULL = ponta da lista</span></div>
+
+    <div class="rotulo">Navegar</div>
     <div class="barra">
-      <button id="b-subir">⬆ Subir (mais novos)</button>
-      <button id="b-descer">⬇ Descer (mais antigos)</button>
-      <button id="b-topo">⏫ Ir ao topo</button>
+      <button id="b-subir">⬆ Subir (mais novos)<kbd>↑</kbd></button>
+      <button id="b-descer">⬇ Descer (mais antigos)<kbd>↓</kbd></button>
+      <button id="b-topo">⏫ Topo<kbd>Home</kbd></button>
       <button id="b-remover" class="perigo">🗑 Remover atual</button>
-      <span class="posicao" id="posicao"></span>
+      <span class="pill" id="posicao"></span>
     </div>
-    <div class="msg" id="msg"></div>
     <div class="lista" id="feed"></div>
-    <form class="linha" id="f-publicar" autocomplete="off">
-      <input name="autor" placeholder="Autor" maxlength="30" style="width:130px">
-      <input name="texto" placeholder="Escreva um post (até 140 caracteres)" maxlength="140">
-      <button class="primario" type="submit">Publicar no topo</button>
-    </form>
+
+    <div class="publicar">
+      <div class="rotulo" style="margin-top:0">Publicar no topo</div>
+      <form class="linha" id="f-publicar" autocomplete="off">
+        <input name="autor" placeholder="Autor" maxlength="30" style="width:130px">
+        <input name="texto" placeholder="Escreva um post (até 140 caracteres)" maxlength="140">
+        <button class="primario" type="submit">Publicar</button>
+      </form>
+    </div>
   </section>
 
   <section id="sec-notif">
     <h2>Notificações — pilha (LIFO)</h2>
     <p class="sub">A interação mais recente é empilhada por último e aparece primeiro, no <span class="mono">topo</span>.</p>
-    <form class="linha" id="f-interagir" autocomplete="off" style="margin:0 0 14px">
+
+    <div class="rotulo" style="margin-top:0">Simular interação (empilhar)</div>
+    <form class="linha" id="f-interagir" autocomplete="off">
       <input name="nome" placeholder="Quem interagiu?" maxlength="30" style="width:150px">
       <button type="button" data-tipo="0">❤ Curtir</button>
       <button type="button" data-tipo="1">💬 Comentar</button>
       <button type="button" data-tipo="2">➕ Seguir</button>
     </form>
+
+    <div class="rotulo">Ler (desempilhar)</div>
     <div class="barra">
       <button id="b-ler" class="primario">✔ Ler a mais recente (pop)</button>
-      <span class="posicao" id="qtd-notif"></span>
+      <span class="pill" id="qtd-notif"></span>
     </div>
     <div class="pilha" id="pilha"></div>
   </section>
 
-  <section class="largo">
-    <h2>Chamadas feitas na biblioteca em C</h2>
+  <details class="painel" open>
+    <summary>Chamadas feitas na biblioteca em C</summary>
     <p class="sub">Cada clique chama uma função do <span class="mono">feed.c</span> ou <span class="mono">notificacoes.c</span>. O estado fica na memória do C; o Python só lê as structs.</p>
     <div class="log mono" id="log"><div>(aguardando ações…)</div></div>
-  </section>
+  </details>
 </main>
+
+<div id="toast"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -120,6 +191,16 @@ function el(tag, cls, texto) {
   if (cls) e.className = cls;
   if (texto !== undefined) e.textContent = texto;   // textContent evita injeção de HTML
   return e;
+}
+
+let timerToast, ultimaMsg = "";
+function aviso(texto) {
+  if (!texto) return;
+  const t = $("toast");
+  t.textContent = texto;
+  t.classList.add("on");
+  clearTimeout(timerToast);
+  timerToast = setTimeout(() => t.classList.remove("on"), 2600);
 }
 
 async function chamar(rota, corpo) {
@@ -138,6 +219,19 @@ function ponteiro(rotulo, id) {
   return s;
 }
 
+function desenharDiagrama(posts) {
+  const d = $("diagrama");
+  d.replaceChildren();
+  if (!posts.length) { d.append(el("span", "vazio", "(lista vazia: inicio = NULL, fim = NULL)")); return; }
+  d.append(el("span", "no nulo", "NULL"));
+  posts.forEach((p) => {
+    d.append(el("span", "seta", "⇄"));
+    d.append(el("span", "no" + (p.atual ? " atual" : ""), "#" + p.id));
+  });
+  d.append(el("span", "seta", "⇄"));
+  d.append(el("span", "no nulo", "NULL"));
+}
+
 function render(e) {
   // Feed
   const feed = $("feed");
@@ -145,6 +239,7 @@ function render(e) {
   if (!e.posts.length) feed.append(el("div", "vazio", "(feed vazio — publique algo!)"));
   e.posts.forEach((p, i) => {
     const card = el("div", "post" + (p.atual ? " atual" : ""));
+    card.append(el("div", "avatar", (p.autor || "?").charAt(0).toUpperCase()));
     const topo = el("div", "post-topo");
     topo.append(el("b", "", "@" + p.autor), el("span", "", "#" + p.id));
     if (i === 0) topo.append(el("span", "tag", "inicio"));
@@ -156,6 +251,7 @@ function render(e) {
     feed.append(card);
     if (p.atual) setTimeout(() => card.scrollIntoView({ block: "nearest", behavior: "smooth" }), 0);
   });
+  desenharDiagrama(e.posts);
   $("posicao").textContent = e.tamanho ? `Post ${e.posicao} de ${e.tamanho}` : "";
   const a = e.posts.find((p) => p.atual);
   $("b-subir").disabled = !a || a.ant === null;
@@ -173,11 +269,12 @@ function render(e) {
     c.append(el("small", "mono", (i === 0 ? "TOPO · " : "") + "#" + n.id + " · " + TIPOS[n.tipo]));
     pilha.append(c);
   });
-  $("qtd-notif").textContent = e.notificacoes.length + " notificação(ões)";
+  $("qtd-notif").textContent = e.notificacoes.length + " na pilha";
   $("b-ler").disabled = !e.notificacoes.length;
 
-  // Mensagem e log
-  $("msg").textContent = e.msg || "";
+  // Aviso e log
+  ultimaMsg = e.msg || "";
+  aviso(e.msg);
   if (e.chamada) {
     const log = $("log");
     if (log.firstChild && log.firstChild.textContent.startsWith("(aguardando")) log.replaceChildren();
@@ -197,7 +294,7 @@ $("f-publicar").onsubmit = async (ev) => {
   ev.preventDefault();
   const f = ev.target;
   await chamar("/api/publicar", { autor: f.autor.value, texto: f.texto.value });
-  if (!$("msg").textContent.startsWith("Autor")) f.texto.value = "";
+  if (!ultimaMsg.startsWith("Autor")) f.texto.value = "";
 };
 
 document.querySelectorAll("#f-interagir button").forEach((b) => {
@@ -206,6 +303,23 @@ document.querySelectorAll("#f-interagir button").forEach((b) => {
     nome: $("f-interagir").nome.value,
   });
 });
+
+// Atalhos de teclado (não disparam enquanto você digita num campo)
+document.addEventListener("keydown", (ev) => {
+  if (ev.target.tagName === "INPUT") return;
+  const mapa = { ArrowUp: "b-subir", ArrowDown: "b-descer", Home: "b-topo" };
+  const id = mapa[ev.key];
+  if (id && !$(id).disabled) { ev.preventDefault(); $(id).click(); }
+});
+
+// Tamanho da letra para o projetor
+let zoom = 1;
+function aplicarZoom(d) {
+  zoom = Math.min(1.6, Math.max(0.8, zoom + d));
+  document.body.style.zoom = zoom;
+}
+$("z-mais").onclick = () => aplicarZoom(0.1);
+$("z-menos").onclick = () => aplicarZoom(-0.1);
 
 chamar("/api/estado");
 </script>
